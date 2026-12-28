@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10b981">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>刷题小屋</title>
+<style>
+/*__STYLE__*/
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- 首页 -->
+  <main id="screenHome" class="screen">
+    <header class="hero">
+      <div class="hero-emoji">📖</div>
+      <div>
+        <h1>刷题小屋</h1>
+        <p>顺序 · 随机 · 易错题，随时开刷</p>
+      </div>
+    </header>
+
+    <button class="bank-card" id="bankBtn">
+      <span class="bank-ic">📚</span>
+      <span class="bank-info">
+        <span class="bank-name" id="bankName">—</span>
+        <span class="bank-meta" id="bankMeta">—</span>
+      </span>
+      <span class="bank-chev">⌄</span>
+    </button>
+
+    <div class="stats">
+      <div class="stat"><b id="statTotal">0</b><span>总题数</span></div>
+      <div class="stat"><b id="statDone">0</b><span>已练</span></div>
+      <div class="stat"><b id="statWrong">0</b><span>易错题</span></div>
+    </div>
+
+    <button class="big-btn seq" id="btnSeq">
+      <span class="big-ic">📖</span>
+      <span class="big-txt"><b>顺序练习</b><small id="seqSub">按题号逐个练</small></span>
+      <span class="arrow">›</span>
+    </button>
+
+    <div class="grid2">
+      <button class="mid-btn random" id="btnRandom">
+        <span class="mid-ic">🔀</span>
+        <b>随机练习</b>
+        <small>全部题目打乱</small>
+      </button>
+      <button class="mid-btn wrong" id="btnWrong">
+        <span class="mid-ic">❌</span>
+        <b>易错题</b>
+        <small id="wrongSub">0 道待攻克</small>
+      </button>
+    </div>
+
+    <button class="recite-btn" id="btnRecite">
+      <span class="recite-ic">🧠</span>
+      <span class="recite-txt"><b>背题模式</b><small id="reciteSub">答案直接看，快速背一遍</small></span>
+      <span class="arrow">›</span>
+    </button>
+
+    <button class="import-card" id="btnImport">
+      <span class="imp-ic">＋</span>
+      <span class="imp-txt">
+        <b>导入题库</b>
+        <small>txt · md · json · csv · xlsx · docx · pdf · 图片</small>
+      </span>
+    </button>
+
+    <div class="home-foot">
+      <button id="btnPasteQuick">粘贴文字</button>
+      <button id="btnExport">导出题库</button>
+      <button id="btnManage">管理题库</button>
+    </div>
+    <div class="foot-note">数据保存在本机浏览器，换浏览器或清缓存前可先导出备份</div>
+  </main>
+
+  <!-- 练习 -->
+  <section id="screenPractice" class="screen hidden">
+    <div class="prac-top">
+      <button class="icon-btn" id="btnBack" aria-label="返回">‹</button>
+      <div class="prac-title">
+        <span id="pracTitle">顺序练习</span>
+        <span class="prac-pos" id="pracPos">1 / 1</span>
+      </div>
+      <button class="icon-btn" id="btnReset" aria-label="重新开始">↺</button>
+    </div>
+    <div class="progress"><i id="progBar"></i></div>
+    <div id="pracBody"></div>
+    <div class="prac-bottom hidden" id="pracBottom"></div>
+  </section>
+</div>
+
+<!-- 导入弹层 -->
+<div class="mask hidden" id="importMask">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <b>导入题库</b>
+      <button class="x" data-close="importMask">✕</button>
+    </div>
+    <div class="seg" id="importTabs">
+      <button class="on" data-tab="file">文件识别</button>
+      <button data-tab="paste">粘贴文字</button>
+    </div>
+    <div id="importFilePane">
+      <button class="pick-btn" id="pickBtn">📄 选择文件（可多选）</button>
+      <div class="hint">自动识别章节题型、题干、选项、答案、解析（含括号内嵌答案）。图片和 PDF 需联网。</div>
+    </div>
+    <div id="importPastePane" class="hidden">
+      <textarea id="pasteBox" class="paste-box" placeholder="把题目文字粘贴到这里，例如：&#10;1. 下列哪项是数字通信的优点？&#10;A. 占用频带宽&#10;B. 抗干扰能力强&#10;C. 需要严格同步&#10;答案：B&#10;解析：数字通信抗干扰能力强。"></textarea>
+      <button class="btn primary block" id="parsePasteBtn">识别题目</button>
+    </div>
+    <div id="importMsg" class="hint msg"></div>
+    <div id="importPreview" class="hidden">
+      <div class="pv-sum" id="pvSummary"></div>
+      <div class="pv-list" id="pvList"></div>
+      <div id="pvWarn"></div>
+      <div class="dest-row">
+        <label class="radio"><input type="radio" name="dest" value="append" checked><span>追加到当前题库</span></label>
+        <label class="radio"><input type="radio" name="dest" value="new"><span>新建题库</span></label>
+      </div>
+      <input class="input" id="newBankName" placeholder="新题库名称">
+      <button class="btn primary block" id="confirmImport">确认导入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 题库管理弹层 -->
+<div class="mask hidden" id="bankMask">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <b>我的题库</b>
+      <button class="x" data-close="bankMask">✕</button>
+    </div>
+    <div class="bank-list" id="bankList"></div>
+    <div class="bank-tools">
+      <button class="btn" id="btnNewImport">＋ 导入新题库</button>
+      <button class="btn danger" id="btnClearBank">清空当前题库</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" multiple hidden
+  accept=".txt,.md,.markdown,.json,.csv,.tsv,.docx,.xlsx,.pdf,.html,.htm,.png,.jpg,.jpeg,.webp,.bmp,.gif,text/plain,application/json,application/pdf,image/*">
+
+<div id="toast" class="toast"></div>
+
+<script>
+/*__PARSER__*/
+</script>
+<script>
+/*__UI__*/
+</script>
+</body>
+</html>
