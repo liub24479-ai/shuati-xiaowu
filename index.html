@@ -682,9 +682,20 @@ function tidyAnswer(s) {
 }
 
 function firstOptionStart(text) {
-  const re = /(^|[\s　。．!！?？;；:：,，）)])[Aa]\s*[.、．)）:：]/;
-  const m = re.exec(text);
-  return m ? m.index + m[1].length : -1;
+  const re = /(^|[\s　。．!！?？;；:：,，）)])[Aa]\s*[.、．)）:：]/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const pos = m.index + m[1].length;
+    const before = text.slice(0, pos);
+    const after = text.slice(pos + 1);
+    // 题干括号里的答案（如“（ A ）”“(A)”“（ A、B ）”）不是选项起点
+    if (/[（(【\[]\s*$/.test(before) &&
+        /^\s*(?:[、,，;；]\s*[A-Ha-h]\s*)*(?:[）)】\]])/.test(after)) {
+      continue;
+    }
+    return pos;
+  }
+  return -1;
 }
 
 function hasParenOptionSequence(text) {
