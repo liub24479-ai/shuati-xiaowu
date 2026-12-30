@@ -166,7 +166,14 @@
     return getQuestion(session.ids[session.idx]);
   }
 
+  function judgeText(q) {
+    const o = (q.options || []).find(function (x) { return x.k === q.answer; });
+    if (o) return o.t;
+    return q.answer === 'A' ? '正确' : '错误';
+  }
+
   function answerBrief(q) {
+    if (q.judge) return judgeText(q);
     if (!q.options || !q.options.length) return '';
     return q.answer.split('').join('、');
   }
@@ -275,7 +282,7 @@
       const wrap = el('div', 'opts');
       q.options.forEach(function (o) {
         const btn = el('button', 'opt');
-        btn.appendChild(el('span', 'okey', o.k));
+        btn.appendChild(el('span', 'okey', q.judge ? (o.t === '正确' ? '✓' : '✗') : o.k));
         btn.appendChild(el('span', 'otext', o.t));
         if (res) {
           btn.classList.add('locked');
@@ -320,6 +327,7 @@
   }
 
   function answerFull(q) {
+    if (q.judge) return judgeText(q);
     if (!q.options || !q.options.length) return q.answer;
     return q.answer.split('').map(function (k) {
       const o = q.options.find(function (x) { return x.k === k; });
@@ -348,7 +356,7 @@
       const wrap = el('div', 'opts');
       q.options.forEach(function (o) {
         const item = el('div', 'opt');
-        item.appendChild(el('span', 'okey', o.k));
+        item.appendChild(el('span', 'okey', q.judge ? (o.t === '正确' ? '✓' : '✗') : o.k));
         item.appendChild(el('span', 'otext', o.t));
         if (q.answer.indexOf(o.k) >= 0) item.classList.add('correct');
         wrap.appendChild(item);
@@ -648,7 +656,7 @@
       top.appendChild(el('span', 'pv-badge', typeLabel(q)));
       item.appendChild(top);
       item.appendChild(el('div', 'pv-stem', truncate(q.stem, 72)));
-      const ansText = q.type === 'text' ? ('答案：' + truncate(q.answer, 46)) : ('答案：' + q.answer);
+      const ansText = q.type === 'text' ? ('答案：' + truncate(q.answer, 46)) : ('答案：' + (q.judge ? judgeText(q) : q.answer));
       item.appendChild(el('div', 'pv-ans', ansText));
       list.appendChild(item);
     });

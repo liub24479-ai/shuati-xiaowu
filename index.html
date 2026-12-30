@@ -584,6 +584,9 @@ function sectionTypeOf(line) {
   return '';
 }
 
+/* 每道题前面的题型标签，如 【判断题】1. …… / （单选）2、…… */
+const LEAD_TAG_RE = /^\s*[【\[（(]\s*(?:单项选择|多项选择|单选题|多选题|选择题|判断题|简答题|填空题|问答题|名词解释|论述题|计算题|综合题|单选|多选|判断|简答|填空|问答|名词解释|论述|计算|综合)\s*[】\]）)]\s*/;
+
 function splitByNumber(lines, re) {
   const blocks = [];
   let cur = null;
@@ -596,7 +599,9 @@ function splitByNumber(lines, re) {
       if (cur) afterHeading = true;
       continue;
     }
-    const m = re.exec(line);
+    const tag = LEAD_TAG_RE.exec(line);
+    const body = tag ? line.slice(tag[0].length) : line;
+    const m = re.exec(body);
     let start = false;
     let n = 0;
     if (m) {
@@ -608,7 +613,8 @@ function splitByNumber(lines, re) {
     }
     if (start) {
       if (cur) blocks.push(cur);
-      cur = { num: n, lines: [line.slice(m[0].length)], section: currentSection };
+      // 保留题型标签（交给 buildQuestion 识别），只去掉题号
+      cur = { num: n, lines: [(tag ? tag[0] : '') + body.slice(m[0].length)], section: currentSection };
       lastNum = n;
       afterHeading = false;
     } else if (cur) {
@@ -626,7 +632,10 @@ function splitBlocks(text, opts) {
   const lines = text.split('\n');
   const plainRe = /^\s*(?:第\s*(\d{1,4})\s*题\s*[:：、．.]?\s*|(\d{1,4})\s*[.、．)）]\s*|(?:题目|问题)\s*(\d{1,4})\s*[:：、．.]?\s*)/;
   const parenRe = /^\s*[（(]\s*(\d{1,4})\s*[)）]\s*/;
-  const hasPlain = lines.some(function (l) { return plainRe.test(l); });
+  const hasPlain = lines.some(function (l) {
+    const tag = LEAD_TAG_RE.exec(l);
+    return plainRe.test(tag ? l.slice(tag[0].length) : l);
+  });
   const hasParen = lines.some(function (l) { return parenRe.test(l); });
 
   if (hasPlain) {
@@ -1688,7 +1697,14 @@ function htmlToText(html) {
     return getQuestion(session.ids[session.idx]);
   }
 
+  function judgeText(q) {
+    const o = (q.options || []).find(function (x) { return x.k === q.answer; });
+    if (o) return o.t;
+    return q.answer === 'A' ? '正确' : '错误';
+  }
+
   function answerBrief(q) {
+    if (q.judge) return judgeText(q);
     if (!q.options || !q.options.length) return '';
     return q.answer.split('').join('、');
   }
@@ -1797,7 +1813,7 @@ function htmlToText(html) {
       const wrap = el('div', 'opts');
       q.options.forEach(function (o) {
         const btn = el('button', 'opt');
-        btn.appendChild(el('span', 'okey', o.k));
+        btn.appendChild(el('span', 'okey', q.judge ? (o.t === '正确' ? '✓' : '✗') : o.k));
         btn.appendChild(el('span', 'otext', o.t));
         if (res) {
           btn.classList.add('locked');
@@ -1842,6 +1858,7 @@ function htmlToText(html) {
   }
 
   function answerFull(q) {
+    if (q.judge) return judgeText(q);
     if (!q.options || !q.options.length) return q.answer;
     return q.answer.split('').map(function (k) {
       const o = q.options.find(function (x) { return x.k === k; });
@@ -1870,7 +1887,7 @@ function htmlToText(html) {
       const wrap = el('div', 'opts');
       q.options.forEach(function (o) {
         const item = el('div', 'opt');
-        item.appendChild(el('span', 'okey', o.k));
+        item.appendChild(el('span', 'okey', q.judge ? (o.t === '正确' ? '✓' : '✗') : o.k));
         item.appendChild(el('span', 'otext', o.t));
         if (q.answer.indexOf(o.k) >= 0) item.classList.add('correct');
         wrap.appendChild(item);
@@ -2170,7 +2187,7 @@ function htmlToText(html) {
       top.appendChild(el('span', 'pv-badge', typeLabel(q)));
       item.appendChild(top);
       item.appendChild(el('div', 'pv-stem', truncate(q.stem, 72)));
-      const ansText = q.type === 'text' ? ('答案：' + truncate(q.answer, 46)) : ('答案：' + q.answer);
+      const ansText = q.type === 'text' ? ('答案：' + truncate(q.answer, 46)) : ('答案：' + (q.judge ? judgeText(q) : q.answer));
       item.appendChild(el('div', 'pv-ans', ansText));
       list.appendChild(item);
     });

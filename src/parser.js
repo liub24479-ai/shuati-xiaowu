@@ -229,6 +229,9 @@ function sectionTypeOf(line) {
   return '';
 }
 
+/* 每道题前面的题型标签，如 【判断题】1. …… / （单选）2、…… */
+const LEAD_TAG_RE = /^\s*[【\[（(]\s*(?:单项选择|多项选择|单选题|多选题|选择题|判断题|简答题|填空题|问答题|名词解释|论述题|计算题|综合题|单选|多选|判断|简答|填空|问答|名词解释|论述|计算|综合)\s*[】\]）)]\s*/;
+
 function splitByNumber(lines, re) {
   const blocks = [];
   let cur = null;
@@ -241,7 +244,9 @@ function splitByNumber(lines, re) {
       if (cur) afterHeading = true;
       continue;
     }
-    const m = re.exec(line);
+    const tag = LEAD_TAG_RE.exec(line);
+    const body = tag ? line.slice(tag[0].length) : line;
+    const m = re.exec(body);
     let start = false;
     let n = 0;
     if (m) {
@@ -253,7 +258,8 @@ function splitByNumber(lines, re) {
     }
     if (start) {
       if (cur) blocks.push(cur);
-      cur = { num: n, lines: [line.slice(m[0].length)], section: currentSection };
+      // 保留题型标签（交给 buildQuestion 识别），只去掉题号
+      cur = { num: n, lines: [(tag ? tag[0] : '') + body.slice(m[0].length)], section: currentSection };
       lastNum = n;
       afterHeading = false;
     } else if (cur) {
@@ -271,7 +277,10 @@ function splitBlocks(text, opts) {
   const lines = text.split('\n');
   const plainRe = /^\s*(?:第\s*(\d{1,4})\s*题\s*[:：、．.]?\s*|(\d{1,4})\s*[.、．)）]\s*|(?:题目|问题)\s*(\d{1,4})\s*[:：、．.]?\s*)/;
   const parenRe = /^\s*[（(]\s*(\d{1,4})\s*[)）]\s*/;
-  const hasPlain = lines.some(function (l) { return plainRe.test(l); });
+  const hasPlain = lines.some(function (l) {
+    const tag = LEAD_TAG_RE.exec(l);
+    return plainRe.test(tag ? l.slice(tag[0].length) : l);
+  });
   const hasParen = lines.some(function (l) { return parenRe.test(l); });
 
   if (hasPlain) {
